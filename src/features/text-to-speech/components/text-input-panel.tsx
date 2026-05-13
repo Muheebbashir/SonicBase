@@ -37,7 +37,7 @@ export function TextInputPanel() {
             className="w-full"
             disabled={isSubmitting}
             isSubmitting={isSubmitting}
-            onSubmit={()=>form.handleSubmit}
+            onSubmit={()=>form.handleSubmit()}
             />
         </div>
         {text.length > 0 ?(
@@ -62,7 +62,7 @@ export function TextInputPanel() {
                  size="sm"
             disabled={isSubmitting || !isValid}
             isSubmitting={isSubmitting}
-            onSubmit={()=>form.handleSubmit}
+            onSubmit={()=>form.handleSubmit()}
             />
             </div>
           </div>
