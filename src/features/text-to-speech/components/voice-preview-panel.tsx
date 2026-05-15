@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { VoiceAvatar } from "@/components/voice-avatar/voice-avatar";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-
+import { formatInTimeZone } from "date-fns-tz";
 import { useWaveSurfer } from "../hooks/use-wavesurfer";
 
 type VoicePreviewPanelVoice = {
@@ -18,8 +18,8 @@ type VoicePreviewPanelVoice = {
 };
 
 function formatTime(seconds: number): string {
-  return format(new Date(seconds * 1000), "mm:ss");
-};
+  return formatInTimeZone(new Date(seconds * 1000), "UTC", "mm:ss");
+}
 
 export function VoicePreviewPanel({
   audioUrl,

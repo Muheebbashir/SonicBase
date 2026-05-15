@@ -7,7 +7,7 @@ import {
   TabsTrigger
 } from "@/components/ui/tabs";
 
-import { SettingPanelHistory } from "./setting-panel-history";
+import { SettingsPanelHistory } from "./setting-panel-history";
 import { SettingsPanelSettings } from "./settings-panel-settings";
 
 const tabTriggerClassName = 
@@ -40,7 +40,7 @@ export function SettingsPanel() {
           value="history"
           className="mt-0 flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
-          <SettingPanelHistory />
+          <SettingsPanelHistory />
         </TabsContent>
       </Tabs>
     </div>
