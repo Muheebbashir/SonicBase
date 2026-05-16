@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 
 import {
   Sidebar,
@@ -17,9 +17,12 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-
 import { Skeleton } from "@/components/ui/skeleton";
-import { OrganizationSwitcher, UserButton, useClerk } from "@clerk/nextjs";
+import { 
+  OrganizationSwitcher,
+  UserButton,
+  useClerk
+} from "@clerk/nextjs";
 import {
   type LucideIcon,
   Home,
@@ -30,19 +33,22 @@ import {
   Headphones,
 } from "lucide-react";
 import Link from "next/link";
+import { UsageContainer } from "@/features/billing/components/usage-container";
+import { VoiceCreateDialog } from "@/features/voices/components/voice-create-dialog";
+import { useState } from "react";
 
 interface MenuItem {
   title: string;
   url?: string;
   icon: LucideIcon;
   onClick?: () => void;
-}
+};
 
 interface NavSectionProps {
   label?: string;
   items: MenuItem[];
   pathname: string;
-}
+};
 
 function NavSection({ label, items, pathname }: NavSectionProps) {
   return (
@@ -92,6 +98,7 @@ function NavSection({ label, items, pathname }: NavSectionProps) {
 export function DashboardSidebar() {
   const pathname = usePathname();
   const clerk = useClerk();
+  const [voiceDialogOpen, setVoiceDialogOpen] = useState(false);
 
   const mainMenuItems: MenuItem[] = [
     {
@@ -112,6 +119,7 @@ export function DashboardSidebar() {
     {
       title: "Voice cloning",
       icon: Volume2,
+      onClick: () => setVoiceDialogOpen(true),
     },
   ];
 
@@ -123,18 +131,24 @@ export function DashboardSidebar() {
     },
     {
       title: "Help and support",
-      url: "mailto:muheebbashir732@gmail.com",
+      url: "mailto:business@codewithantonio.com",
       icon: Headphones,
     },
   ];
 
   return (
+    <>
+    <VoiceCreateDialog
+      open={voiceDialogOpen}
+      onOpenChange={setVoiceDialogOpen}
+    />
     <Sidebar collapsible="icon">
       <SidebarHeader className="flex flex-col gap-4 pt-4">
-        <div className="flex items-center gap-2 pl-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:pl-0">
+        <div 
+        className="flex items-center gap-2 pl-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:pl-0">
           <Image
             src="/logo.png"
-            alt="SonicBase Logo"
+            alt="Resonance"
             width={24}
             height={24}
             className="rounded-sm"
@@ -149,17 +163,19 @@ export function DashboardSidebar() {
             <OrganizationSwitcher
               hidePersonal
               fallback={
-                <Skeleton className="h-8.5 w-full group-data-[collapsible=icon]:size-8 rounded-md border bg-white" />
+                <Skeleton
+                  className="h-8.5 w-full group-data-[collapsible=icon]:size-8 rounded-md border bg-white"
+                />
               }
               appearance={{
                 elements: {
-                  rootBox:
+                  rootBox: 
                     "w-full! group-data-[collapsible=icon]:w-auto! group-data-[collapsible=icon]:flex! group-data-[collapsible=icon]:justify-center!",
                   organizationSwitcherTrigger:
                     "w-full! justify-between! bg-white! border! border-border! rounded-md! pl-1! pr-2! py-1! gap-3! group-data-[collapsible=icon]:w-auto! group-data-[collapsible=icon]:p-1! shadow-[0px_1px_1.5px_0px_rgba(44,54,53,0.03)]!",
                   organizationPreview: "gap-2!",
                   organizationPreviewAvatarBox: "size-6! rounded-sm!",
-                  organizationPreviewTextContainer:
+                  organizationPreviewTextContainer: 
                     "text-xs! tracking-tight! font-medium! text-foreground! group-data-[collapsible=icon]:hidden!",
                   organizationPreviewMainIdentifier: "text-[13px]!",
                   organizationSwitcherTriggerIcon:
@@ -179,13 +195,14 @@ export function DashboardSidebar() {
           pathname={pathname}
         />
       </SidebarContent>
-       <div className="border-b border-dashed border-border" />
-       <SidebarFooter className="gap-3 py-3">
+      <div className="border-b border-dashed border-border" />
+      <SidebarFooter className="gap-3 py-3">
+        <UsageContainer />
         <SidebarMenu>
-           <SidebarMenuItem>
+          <SidebarMenuItem>
             <UserButton
-            showName
-             fallback={
+              showName
+              fallback={
                 <Skeleton className="h-8.5 w-full group-data-[collapsible=icon]:size-8 rounded-md border border-border bg-white" />
               }
               appearance={{
@@ -200,10 +217,11 @@ export function DashboardSidebar() {
                 }
               }}
             />
-           </SidebarMenuItem>
-           </SidebarMenu>
-       </SidebarFooter>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+    </>
   );
 }

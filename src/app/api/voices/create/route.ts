@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { parseBuffer } from "music-metadata";
 import { z } from "zod";
+import { polar } from "@/lib/polar";
 import { env } from "@/lib/env";
 import  prisma  from "@/lib/db";
 import { uploadAudio } from "@/lib/r2";
@@ -18,12 +19,29 @@ const MAX_UPLOAD_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 const MIN_AUDIO_DURATION_SECONDS = 10;
 
 export async function POST(request: Request) {
-    const { userId, orgId } = await auth();
+  const { userId, orgId } = await auth();
 
   if (!userId || !orgId) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const url=new URL(request.url);
+
+    // Check for active subscription before voice creation
+  try {
+    const customerState = await polar.customers.getStateExternal({
+      externalId: orgId,
+    });
+    const hasActiveSubscription =
+      (customerState.activeSubscriptions ?? []).length > 0;
+    if (!hasActiveSubscription) {
+      return Response.json({ error: "SUBSCRIPTION_REQUIRED" }, { status: 403 });
+    }
+  } catch {
+    // Customer doesn't exist in Polar yet -> no subscription
+    return Response.json({ error: "SUBSCRIPTION_REQUIRED" }, { status: 403 });
+  }
+
+  const url = new URL(request.url);
+
   const validation = createVoiceSchema.safeParse({
     name: url.searchParams.get("name"),
     category: url.searchParams.get("category"),
@@ -31,7 +49,7 @@ export async function POST(request: Request) {
     description: url.searchParams.get("description"),
   });
 
-   if (!validation.success) {
+  if (!validation.success) {
     return Response.json(
       {
         error: "Invalid input",
@@ -51,7 +69,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-   if (fileBuffer.byteLength > MAX_UPLOAD_SIZE_BYTES) {
+
+  if (fileBuffer.byteLength > MAX_UPLOAD_SIZE_BYTES) {
     return Response.json(
       { error: "Audio file exceeds the 20 MB size limit" },
       { status: 413 },
@@ -70,7 +89,7 @@ export async function POST(request: Request) {
   const normalizedContentType =
     contentType.split(";")[0]?.trim() || "audio/wav";
 
-      // Validate audio format and duration
+  // Validate audio format and duration
   let duration: number;
   try {
     const metadata = await parseBuffer(
@@ -95,9 +114,9 @@ export async function POST(request: Request) {
     );
   }
 
-   let createdVoiceId: string | null = null;
+  let createdVoiceId: string | null = null;
 
-   try {
+  try {
     const voice = await prisma.voice.create({
       data: {
         name,
@@ -145,8 +164,25 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-    return Response.json(
+
+  // Ingest usage event to Polar (fire-and-forget, don't block response)
+  polar.events
+    .ingest({
+      events: [
+        {
+          name: env.POLAR_METER_VOICE_CREATION,
+          externalCustomerId: orgId,
+          metadata: {},
+          timestamp: new Date(),
+        },
+      ],
+    })
+    .catch(() => {
+      // Silently fail - don't break the user experience for metering errors
+    });
+
+  return Response.json(
     { name, message: "Voice created successfully" },
     { status: 201 },
   );
-}
+};
